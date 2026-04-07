@@ -721,7 +721,7 @@ class DefectsReason(Defects):
                                         'HOT_COLUMN', 'COLD_COLUMN', 'MANUAL_DEFECT',
                                         'EDGE', 'VAMPIRE_PIXEL'], **kwargs):
         # Image will be populated with defects reason bits.
-        self.defectsReasonExposure = exp
+        self.defectsReasonExposure = lsst.afw.image.ExposureI( exp.getBBox())
 
         # List of possible reasons for defects.
         self.reasonList = reasonList
