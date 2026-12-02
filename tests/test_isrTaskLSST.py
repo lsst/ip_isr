@@ -1313,7 +1313,6 @@ class IsrTaskLSSTTestCase(lsst.utils.tests.TestCase):
         isr_config.doBias = True
         isr_config.doDark = True
         isr_config.doFlat = True
-        isr_config.maxNanCount = 6_000_000  # a large number
 
         ptc = copy.deepcopy(self.ptc)
         ptc.gain[ptc.ampNames[0]] *= 0.95
@@ -1859,7 +1858,6 @@ class IsrTaskLSSTTestCase(lsst.utils.tests.TestCase):
         isr_config.doDark = True
         isr_config.doFlat = False
         isr_config.doDefect = True
-        isr_config.maxNanCount = 6_000_000  # a large number
 
         # Set a bad amplifier to a nan gain.
         bad_amp = self.detector[0].getName()

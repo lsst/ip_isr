@@ -2659,8 +2659,10 @@ class IsrTaskLSST(pipeBase.PipelineTask):
 
         # Check to prevent majority NaN images from passing this
         # processing stage.
-        nanCount = isrFunctions.countMaskedPixels(ccdExposure.getMaskedImage(), ["UNMASKEDNAN"])
-        if nanCount > self.config.maxNanCount:
+        nanCount = numpy.sum(~numpy.isfinite(ccdExposure.image.array))
+        if self.config.doInterpolate and nanCount > self.config.maxNanCount:
+            # Interpolation should remove all NaN valued pixels.  If
+            # we're not interpolating, don't raise.
             raise ImproperIsrResult(
                 "Too many NaN pixels in image.  Preventing further processing."
             )
