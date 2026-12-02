@@ -15,7 +15,7 @@ import lsst.afw.math as afwMath
 import lsst.pipe.base as pipeBase
 import lsst.afw.image as afwImage
 import lsst.pipe.base.connectionTypes as cT
-from lsst.pipe.base import UnprocessableDataError
+from lsst.pipe.base import AlgorithmError, UnprocessableDataError
 from lsst.meas.algorithms.detection import SourceDetectionTask
 import lsst.afw.detection as afwDetection
 
@@ -691,10 +691,10 @@ class IsrTaskLSSTConfig(pipeBase.PipelineTaskConfig,
         doc="Task to calculate additional statistics.",
     )
 
-    maxNanFrac = pexConfig.Field(
-        dtype=float,
+    maxNanCount = pexConfig.Field(
+        dtype=int,
         doc="The fraction of pixels are allowed to be NaN before the exposure is failed.",
-        default=0.5,
+        default=1,
     )
     # Make binned images?
     doBinnedExposures = pexConfig.Field(
@@ -2660,9 +2660,8 @@ class IsrTaskLSST(pipeBase.PipelineTask):
         # Check to prevent majority NaN images from passing this
         # processing stage.
         nanCount = isrFunctions.countMaskedPixels(ccdExposure.getMaskedImage(), ["UNMASKEDNAN"])
-        ccdArea = ccdExposure.getBBox().getArea()
-        if nanCount > self.config.maxNanFrac * ccdArea:
-            raise pipeBase.UnprocessableDataError(
+        if nanCount > self.config.maxNanCount:
+            raise ImproperIsrResult(
                 "Too many NaN pixels in image.  Preventing further processing."
             )
 
@@ -2740,3 +2739,24 @@ class IsrTaskLSST(pipeBase.PipelineTask):
             outputExposure=ccdExposure,
             outputStatistics=outputStatistics,
         )
+
+
+class ImproperIsrResult(AlgorithmError):
+    """Raised if the resulting post_isr_image has a known bad result that
+    should not happen.  An example would be an image with NaN values.
+
+    Parameters
+    ----------
+    message : `str`
+        Additional details for why this was raised.
+    """
+    def __init__(self, message=None, **kwargs):
+        self.explanation = ("Final image contains an improper result: "
+                            f"{message if message else 'No additional info'}")
+        super().__init__(self.explanation, **kwargs)
+
+    @property
+    def metadata(self):
+        return {
+            "Explanation": self.explanation
+        }
