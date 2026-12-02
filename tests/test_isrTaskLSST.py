@@ -32,7 +32,7 @@ import lsst.geom as geom
 from lsst.pipe.base import UnprocessableDataError
 import lsst.ip.isr.isrMockLSST as isrMockLSST
 import lsst.utils.tests
-from lsst.ip.isr.isrTaskLSST import (IsrTaskLSST, IsrTaskLSSTConfig)
+from lsst.ip.isr.isrTaskLSST import (IsrTaskLSST, IsrTaskLSSTConfig, ImproperIsrResult)
 from lsst.ip.isr.crosstalk import CrosstalkCalib
 from lsst.ip.isr import PhotonTransferCurveDataset
 from lsst.ip.isr.vignette import maskVignettedRegion
@@ -1313,6 +1313,7 @@ class IsrTaskLSSTTestCase(lsst.utils.tests.TestCase):
         isr_config.doBias = True
         isr_config.doDark = True
         isr_config.doFlat = True
+        isr_config.maxNanCount = 6_000_000  # a large number
 
         ptc = copy.deepcopy(self.ptc)
         ptc.gain[ptc.ampNames[0]] *= 0.95
@@ -1858,7 +1859,7 @@ class IsrTaskLSSTTestCase(lsst.utils.tests.TestCase):
         isr_config.doDark = True
         isr_config.doFlat = False
         isr_config.doDefect = True
-        isr_config.maxNanFrac = 1.1
+        isr_config.maxNanCount = 6_000_000  # a large number
 
         # Set a bad amplifier to a nan gain.
         bad_amp = self.detector[0].getName()
@@ -2464,7 +2465,7 @@ class IsrTaskLSSTTestCase(lsst.utils.tests.TestCase):
 
         input_exp.image.array[:, :] = np.nan
         isr_task = IsrTaskLSST(config=isr_config)
-        with self.assertRaises(UnprocessableDataError):
+        with self.assertRaises(ImproperIsrResult):
             _ = isr_task.run(
                 input_exp.clone(),
                 bias=self.bias,
