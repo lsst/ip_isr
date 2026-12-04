@@ -32,7 +32,7 @@ import lsst.geom as geom
 from lsst.pipe.base import UnprocessableDataError
 import lsst.ip.isr.isrMockLSST as isrMockLSST
 import lsst.utils.tests
-from lsst.ip.isr.isrTaskLSST import (IsrTaskLSST, IsrTaskLSSTConfig)
+from lsst.ip.isr.isrTaskLSST import (IsrTaskLSST, IsrTaskLSSTConfig, ImproperIsrResult)
 from lsst.ip.isr.crosstalk import CrosstalkCalib
 from lsst.ip.isr import PhotonTransferCurveDataset
 from lsst.ip.isr.vignette import maskVignettedRegion
@@ -2442,6 +2442,73 @@ class IsrTaskLSSTTestCase(lsst.utils.tests.TestCase):
         # Make sure it didn't obliterate everything.
         mask_array = result.exposure.mask.array
         self.assertFalse(np.all((mask_array & bad_mask) > 0))
+
+    def test_tooManyNans(self):
+        """Test that we abort on images with too many NaN pixels."""
+        # We use a flat frame for this test for convenience.
+        mock_config = self.get_mock_config_no_signal()
+        mock_config.doAddDark = True
+        mock_config.doAddFlat = True
+        # The doAddSky option adds the equivalent of flat-field flux.
+        mock_config.doAddSky = True
+
+        mock = isrMockLSST.IsrMockLSST(config=mock_config)
+        input_exp = mock.run()
+
+        isr_config = self.get_isr_config_electronic_corrections()
+        isr_config.doBias = True
+        isr_config.doDark = True
+        isr_config.doFlat = False
+        isr_config.doDefect = True
+
+        input_exp.image.array[:, :] = np.nan
+        isr_task = IsrTaskLSST(config=isr_config)
+        with self.assertRaises(ImproperIsrResult):
+            _ = isr_task.run(
+                input_exp.clone(),
+                bias=self.bias,
+                dark=self.dark,
+                crosstalk=self.crosstalk,
+                ptc=self.ptc,
+                linearizer=self.linearizer,
+                defects=self.defects,
+                deferredChargeCalib=self.cti
+            )
+
+    def test_tooManyNansAlternate(self):
+        """Test that we abort on images with a single NaN, if we
+        disable doNanMasking."""
+        # We use a flat frame for this test for convenience.
+        mock_config = self.get_mock_config_no_signal()
+        mock_config.doAddDark = True
+        mock_config.doAddFlat = True
+        # The doAddSky option adds the equivalent of flat-field flux.
+        mock_config.doAddSky = True
+
+        mock = isrMockLSST.IsrMockLSST(config=mock_config)
+        input_exp = mock.run()
+
+        isr_config = self.get_isr_config_electronic_corrections()
+        isr_config.doBias = True
+        isr_config.doDark = True
+        isr_config.doFlat = False
+        isr_config.doDefect = True
+        isr_config.doNanMasking = False
+
+        input_exp.image.array[50, 50] = np.nan
+        isr_task = IsrTaskLSST(config=isr_config)
+
+        with self.assertRaises(ImproperIsrResult):
+            _ = isr_task.run(
+                input_exp.clone(),
+                bias=self.bias,
+                dark=self.dark,
+                crosstalk=self.crosstalk,
+                ptc=self.ptc,
+                linearizer=self.linearizer,
+                defects=self.defects,
+                deferredChargeCalib=self.cti
+            )
 
     def test_hvBiasChecks(self):
         """Test the HVBIAS checks."""

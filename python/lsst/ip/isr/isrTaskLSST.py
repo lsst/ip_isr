@@ -15,7 +15,7 @@ import lsst.afw.math as afwMath
 import lsst.pipe.base as pipeBase
 import lsst.afw.image as afwImage
 import lsst.pipe.base.connectionTypes as cT
-from lsst.pipe.base import UnprocessableDataError
+from lsst.pipe.base import AlgorithmError, UnprocessableDataError
 from lsst.meas.algorithms.detection import SourceDetectionTask
 import lsst.afw.detection as afwDetection
 
@@ -691,6 +691,12 @@ class IsrTaskLSSTConfig(pipeBase.PipelineTaskConfig,
         doc="Task to calculate additional statistics.",
     )
 
+    maxNanCount = pexConfig.Field(
+        dtype=int,
+        doc="The number of pixels that are allowed to be NaN before the exposure is failed, "
+            "when doInterpolate=True (interpolation should clear NaN pixels).",
+        default=0,
+    )
     # Make binned images?
     doBinnedExposures = pexConfig.Field(
         dtype=bool,
@@ -2652,6 +2658,16 @@ class IsrTaskLSST(pipeBase.PipelineTask):
                 useLegacyInterp=self.config.useLegacyInterp,
             )
 
+        # Check to prevent majority NaN images from passing this
+        # processing stage.
+        nanCount = numpy.sum(~numpy.isfinite(ccdExposure.image.array))
+        if self.config.doInterpolate and nanCount > self.config.maxNanCount:
+            # Interpolation should remove all NaN valued pixels.  If
+            # we're not interpolating, don't raise.
+            raise ImproperIsrResult(
+                "Too many NaN pixels in image.  Preventing further processing."
+            )
+
         # Calculate amp offset corrections within the CCD.
         if self.config.doAmpOffset:
             if self.config.ampOffset.doApplyAmpOffset:
@@ -2726,3 +2742,24 @@ class IsrTaskLSST(pipeBase.PipelineTask):
             outputExposure=ccdExposure,
             outputStatistics=outputStatistics,
         )
+
+
+class ImproperIsrResult(AlgorithmError):
+    """Raised if the resulting post_isr_image has a known bad result that
+    should not happen.  An example would be an image with NaN values.
+
+    Parameters
+    ----------
+    message : `str`
+        Additional details for why this was raised.
+    """
+    def __init__(self, message=None, **kwargs):
+        self.explanation = ("Final image contains an improper result: "
+                            f"{message if message else 'No additional info'}")
+        super().__init__(self.explanation, **kwargs)
+
+    @property
+    def metadata(self):
+        return {
+            "Explanation": self.explanation
+        }
