@@ -693,8 +693,9 @@ class IsrTaskLSSTConfig(pipeBase.PipelineTaskConfig,
 
     maxNanCount = pexConfig.Field(
         dtype=int,
-        doc="The fraction of pixels are allowed to be NaN before the exposure is failed.",
-        default=1,
+        doc="The number of pixels that are allowed to be NaN before the exposure is failed, "
+            "when doInterpolate=True (interpolation should clear NaN pixels).",
+        default=0,
     )
     # Make binned images?
     doBinnedExposures = pexConfig.Field(
