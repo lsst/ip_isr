@@ -719,9 +719,9 @@ class DefectsReason(Defects):
 
     def __init__(self, exp, reasonList=['UNLABELED', 'HOT_PIXEL', 'COLD_PIXEL',
                                         'HOT_COLUMN', 'COLD_COLUMN', 'MANUAL_DEFECT',
-                                        'EDGE', 'VAMPIRE_PIXEL'], **kwargs):
+                                        'PICTURE_FRAME', 'VAMPIRE_PIXEL'], **kwargs):
         # Image will be populated with defects reason bits.
-        self.defectsReasonExposure = lsst.afw.image.ExposureI( exp.getBBox())
+        self.defectsReasonExposure = lsst.afw.image.ExposureI(exp.getBBox())
 
         # List of possible reasons for defects.
         self.reasonList = reasonList
