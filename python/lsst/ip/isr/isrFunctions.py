@@ -55,6 +55,7 @@ __all__ = [
 import logging
 import math
 import numpy
+import warnings
 
 import lsst.geom
 import lsst.afw.image as afwImage
@@ -139,7 +140,9 @@ def interpolateDefectList(maskedImage, defectList, fwhm, fallbackValue=None,
     psf = createPsf(fwhm)
     if fallbackValue is None:
         # Very fast computation of a reasonable fallback value.
-        fallbackValue = numpy.nanmedian(maskedImage.image.array[::4, ::4])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fallbackValue = numpy.nanmedian(maskedImage.image.array[::4, ::4])
     if 'INTRP' not in maskedImage.getMask().getMaskPlaneDict():
         maskedImage.getMask().addMaskPlane('INTRP')
 
@@ -716,7 +719,14 @@ def maskITLSatSag(ccdExposure, fpCore, saturatedMaskName="SAT"):
     maskedImage.mask.array[:, columnsToMask] |= saturatedBit
 
 
-def maskITLDip(exposure, detectorConfig, maskPlaneNames=["SUSPECT", "ITL_DIP"], log=None):
+def maskITLDip(
+    exposure,
+    detectorConfig,
+    maskPlaneNames=["SUSPECT", "ITL_DIP"],
+    log=None,
+    bssVoltageKeyword="BSSVBS",
+    minimumVoltage=43.0,
+):
     """Add mask bits according to the ITL dip model.
 
     Parameters
@@ -729,6 +739,10 @@ def maskITLDip(exposure, detectorConfig, maskPlaneNames=["SUSPECT", "ITL_DIP"], 
         Name of the ITL Dip mask planes.
     log : `logging.Logger`, optional
         If not set, a default logger will be used.
+    bssVoltageKeyword : `str`, optional
+        Name of voltage keyword in header.
+    minimumVoltage : `float`, optional
+        Minimum voltage for dip to appear.
     """
     if detectorConfig.itlDipBackgroundFraction == 0.0:
         # Nothing to do.
@@ -736,6 +750,12 @@ def maskITLDip(exposure, detectorConfig, maskPlaneNames=["SUSPECT", "ITL_DIP"], 
 
     if log is None:
         log = logging.getLogger(__name__)
+
+    voltage = exposure.metadata.get(bssVoltageKeyword, None)
+    if voltage is not None and voltage < minimumVoltage:
+        # Nothing to do.
+        log.debug("Skipping dip masking for low HV setting (%.2f).", voltage)
+        return
 
     thresh = afwDetection.Threshold(
         exposure.mask.getPlaneBitMask("SAT"),

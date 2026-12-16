@@ -767,6 +767,63 @@ class IsrFunctionsCases(lsst.utils.tests.TestCase):
         self.assertIn("Too many (504) columns would be masked", cm[1][0])
         np.testing.assert_array_equal(exposure.mask.array, maskBak)
 
+    def test_itlDipMaskingLowVoltage(self):
+        """Test the ITL dip masking with low voltage."""
+        detector = MockITLDetector()
+        exposure = MockITLExposure(detector.getBBox())
+        exposure.setDetector(detector)
+        exposure.mask.array[:, :] = 0
+        exposure.mask.addMaskPlane("ITL_DIP")
+        dipMaskValue = exposure.mask.getPlaneBitMask(["SUSPECT", "ITL_DIP"])
+
+        detectorConfig = ipIsr.overscanAmpConfig.OverscanDetectorConfig()
+        detectorConfig.itlDipBackgroundFraction = 0.0025
+
+        # Set the background to 1000 electrons.
+        exposure.image.array[:, :] = 1000.0
+
+        # Add some saturated masks, below and above the trigger.
+        satMaskValue = exposure.mask.getPlaneBitMask("SAT")
+
+        # Above the threshold in width/height.
+        exposure.mask.array[
+            500: 500 + detectorConfig.itlDipMinHeight * 2,
+            1000: 1000 + detectorConfig.itlDipMinWidth * 2
+        ] |= satMaskValue
+
+        # At the threshold in width/height.
+        exposure.mask.array[
+            1200: 1200 + detectorConfig.itlDipMinHeight + 1,
+            1500: 1500 + detectorConfig.itlDipMinWidth + 1
+        ] |= satMaskValue
+
+        # Below the threshold in width.
+        exposure.mask.array[
+            1600: 1600 + detectorConfig.itlDipMinHeight + 1,
+            2500: 2500 + detectorConfig.itlDipMinWidth // 2
+        ] |= satMaskValue
+
+        # Below the threshold in height.
+        exposure.mask.array[
+            2500: 2500 + detectorConfig.itlDipMinHeight // 2,
+            3000: 3000 + detectorConfig.itlDipMinWidth + 1
+        ] |= satMaskValue
+
+        # Set voltage to 40V.
+        exposure.metadata["BSSVBS"] = 40.0
+
+        with self.assertLogs(level=logging.DEBUG) as cm:
+            ipIsr.isrFunctions.maskITLDip(exposure, detectorConfig)
+        self.assertGreater(len(cm[1]), 0)
+        count = 0
+        for record in cm[1]:
+            if "Skipping" in record:
+                count += 1
+        self.assertEqual(count, 1)
+
+        nDip = np.sum((exposure.mask.array & dipMaskValue) > 0)
+        self.assertEqual(nDip, 0)
+
     def test_interpolateFromMask(self):
         """Expect number of interpolated pixels to be non-zero.
         """
