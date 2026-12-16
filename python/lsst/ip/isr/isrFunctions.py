@@ -55,6 +55,7 @@ __all__ = [
 import logging
 import math
 import numpy
+import warnings
 
 import lsst.geom
 import lsst.afw.image as afwImage
@@ -139,7 +140,9 @@ def interpolateDefectList(maskedImage, defectList, fwhm, fallbackValue=None,
     psf = createPsf(fwhm)
     if fallbackValue is None:
         # Very fast computation of a reasonable fallback value.
-        fallbackValue = numpy.nanmedian(maskedImage.image.array[::4, ::4])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fallbackValue = numpy.nanmedian(maskedImage.image.array[::4, ::4])
     if 'INTRP' not in maskedImage.getMask().getMaskPlaneDict():
         maskedImage.getMask().addMaskPlane('INTRP')
 
