@@ -451,6 +451,11 @@ class IsrTaskLSSTConfig(pipeBase.PipelineTaskConfig,
         doc="Mask plane to use for ITL dip pixels.",
         default=["SUSPECT", "ITL_DIP"],
     )
+    itlDipMinimumVoltage = pexConfig.Field(
+        dtype=float,
+        doc="Skip ITL dip check when the HV (bssVoltageKeyword) is below this threshold.",
+        default=43.0,
+    )
     doDefect = pexConfig.Field(
         dtype=bool,
         doc="Apply correction for CCD defects, e.g. hot pixels?",
@@ -2499,6 +2504,8 @@ class IsrTaskLSST(pipeBase.PipelineTask):
                 detectorConfig=overscanDetectorConfig,
                 log=self.log,
                 maskPlaneNames=self.config.itlDipMaskPlanes,
+                bssVoltageKeyword=self.config.bssVoltageKeyword,
+                minimumVoltage=self.config.itlDipMinimumVoltage,
             )
 
         if (self.config.doITLSatSagMask or self.config.doITLEdgeBleedMask) \
