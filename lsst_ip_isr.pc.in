@@ -1,7 +1,6 @@
 prefix=${pcfiledir}/../..
 includedir=${prefix}/include
 libdir=${prefix}/lib
-doxygen_tag=${prefix}/doc/ip_isr.tag
 lsst_build_requires=pybind11 python3
 
 Name: lsst_ip_isr
