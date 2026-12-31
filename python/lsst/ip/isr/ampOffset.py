@@ -51,6 +51,9 @@ class AmpOffsetConfig(Config):
             "NO_DATA",
         ]
         self.detection.reEstimateBackground = False
+        # Only the mask of the detection is used, and the temporary local
+        # background changes nothing but the peaks.
+        self.detection.doTempLocalBackground = False
 
         # This maintains existing behavior and test values after DM-39796.
         self.detection.thresholdType = "stdev"
