@@ -369,6 +369,8 @@ class IsrCalib(abc.ABC):
         if (value := search(dictionary, ["INSTRUME", "instrument"])) is not None:
             self._instrument = value
         if (value := search(dictionary, ["RAFTNAME"])) is not None:
+            self._raftName = value
+        if (value := search(dictionary, ["SLOTNAME"])) is not None:
             self._slotName = value
         if (value := search(dictionary, ["DETECTOR", "detectorId"])) is not None:
             self._detectorId = value

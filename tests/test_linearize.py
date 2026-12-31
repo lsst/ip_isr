@@ -542,6 +542,29 @@ class LinearizeSplineLUTTestCase(lsst.utils.tests.TestCase):
         frac_diff = (arr3.ravel() - image3.array.ravel()) / arr3.ravel()
         self.assertLess(np.max(np.abs(frac_diff)), 4e-4)
 
+    def test_linearizeSplineNotFinite(self):
+        """Test that an amplifier is set to NaN if its spline has values that
+        are not finite.
+        """
+        n1, n2 = int(self.coeffs[0]), int(self.coeffs[1])
+        single = self.coeffs[2: 2 + 2*n1].copy()
+        single[n1 + 1] = np.nan
+        bad1 = self.coeffs.copy()
+        bad1[2 + n1 + 1] = np.nan
+        bad2 = self.coeffs.copy()
+        bad2[2 + 2*n1 + n2 + 1] = np.inf
+        for name, linearizer, coeffs in (
+            ("single", LinearizeSpline(), single),
+            ("first of two", LinearizeDoubleSpline(), bad1),
+            ("second of two", LinearizeDoubleSpline(), bad2),
+        ):
+            with self.subTest(name=name):
+                # The second call uses what the first one stored.
+                for i in range(2):
+                    image = afwImage.ImageF(10, 10, 1000.0)
+                    self.assertEqual(linearizer(image, coeffs=coeffs, gain=1.5), (False, 0))
+                    self.assertTrue(np.all(np.isnan(image.array)))
+
     def test_linearizeDoubleSpline(self):
         """Test application via LinearizeSpline, with gain, multiple times."""
 

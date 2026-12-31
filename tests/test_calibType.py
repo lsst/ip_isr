@@ -18,6 +18,7 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import os
 import unittest
 import tempfile
 import logging
@@ -64,6 +65,23 @@ class IsrCalibCases(lsst.utils.tests.TestCase):
     def test_Text(self):
         self.runText('.yaml')
         self.runText('.ecsv')
+
+    def test_raftAndSlot(self):
+        """Test that the names of the raft and the slot are not exchanged."""
+        self.calib._raftName = "R22"
+        self.calib._slotName = "S11"
+        self.calib.updateMetadata()
+        self.assertEqual(self.calib.metadata["RAFTNAME"], "R22")
+        self.assertEqual(self.calib.metadata["SLOTNAME"], "S11")
+        for extension in (".yaml", ".ecsv", ".fits"):
+            with self.subTest(extension=extension), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "calib" + extension)
+                if extension == ".fits":
+                    calib = IsrProvenance.readFits(self.calib.writeFits(path))
+                else:
+                    calib = IsrProvenance.readText(self.calib.writeText(path))
+                self.assertEqual(calib._raftName, "R22")
+                self.assertEqual(calib._slotName, "S11")
 
     def test_Fits(self):
         filename = tempfile.mktemp()

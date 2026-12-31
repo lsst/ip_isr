@@ -191,9 +191,9 @@ class PhotonTransferCurveDataset(IsrCalib):
         to move away from the PTC model by some threshold.
     ptcRolloffError : `dict` [`str`, `float`]
         Covariance error from the fit to the PTC rolloff (units: adu).
-    ptcRolloff : `dict` [`str, `float`]
+    ptcRolloffTau : `dict` [`str, `float`]
         Curvature parameter of the PTC rolloff.
-    ptcRolloffError : `dict` [`str`, `float`]
+    ptcRolloffTauError : `dict` [`str`, `float`]
         Fitting error of the curvature parameter of the PTC rolloff.
     nPixelCovariances : `dict`, [`str`, `int`]
         Dictionary keyed by amp names containing the number of pixels
@@ -621,8 +621,8 @@ class PhotonTransferCurveDataset(IsrCalib):
             calib.ptcTurnoffSamplingError[ampName] = float(dictionary['ptcTurnoffSamplingError'][ampName])
             calib.ptcRolloff[ampName] = float(dictionary['ptcRolloff'][ampName])
             calib.ptcRolloffError[ampName] = float(dictionary['ptcRolloffError'][ampName])
-            calib.ptcRolloffTau[ampName] = float(dictionary['ptcRolloff'][ampName])
-            calib.ptcRolloffTauError[ampName] = float(dictionary['ptcRolloffError'][ampName])
+            calib.ptcRolloffTau[ampName] = float(dictionary['ptcRolloffTau'][ampName])
+            calib.ptcRolloffTauError[ampName] = float(dictionary['ptcRolloffTauError'][ampName])
             if nSignalPoints > 0:
                 # Regular dataset
                 calib.covariances[ampName] = np.array(dictionary['covariances'][ampName],
@@ -732,7 +732,7 @@ class PhotonTransferCurveDataset(IsrCalib):
         outDict['ptcTurnoffSamplingError'] = self.ptcTurnoffSamplingError
         outDict['ptcRolloff'] = self.ptcRolloff
         outDict['ptcRolloffError'] = self.ptcRolloffError
-        outDict['ptcRolloffTau'] = self.ptcRolloff
+        outDict['ptcRolloffTau'] = self.ptcRolloffTau
         outDict['ptcRolloffTauError'] = self.ptcRolloffTauError
         outDict['nPixelCovariances'] = self.nPixelCovariances
         outDict['covariances'] = _dictOfArraysToDictOfLists(self.covariances)

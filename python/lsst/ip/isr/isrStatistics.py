@@ -404,7 +404,7 @@ class IsrStatisticsTask(pipeBase.Task):
                     # Full data region.
                     dataRegion = image[amp.getBBox()]
                     serialOverscanImage = untrimmedImage[amp.getRawSerialOverscanBBox()]
-                    parallelOverscanImage = untrimmedImage[amp.getRawSerialOverscanBBox()]
+                    parallelOverscanImage = untrimmedImage[amp.getRawParallelOverscanBBox()]
 
                     # Get the mean of the image
                     ampStats["IMAGE_MEAN"] = afwMath.makeStatistics(dataRegion, self.statType,

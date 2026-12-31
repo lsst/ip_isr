@@ -386,6 +386,20 @@ class AmpOffsetTest(lsst.utils.tests.TestCase):
         AmpOffsetTask(config=config).run(exp)
         self.assertFloatsNotEqual(exp0.image.array, exp.image.array)
 
+    def testTempLocalBackground(self):
+        """Test that the detection makes no temporary local background, and
+        that it would not change the result.
+        """
+        config = AmpOffsetConfig()
+        config.ampEdgeWidth = 12
+        self.assertFalse(config.detection.doTempLocalBackground)
+        pedestals = []
+        for doTempLocalBackground in (False, True):
+            config.detection.doTempLocalBackground = doTempLocalBackground
+            exp = self.buildExposure("random", addBackground=True, rampBackground=True)
+            pedestals.append(AmpOffsetTask(config=config).run(exp).pedestals)
+        self.assertFloatsEqual(pedestals[0], pedestals[1])
+
     @methodParameters(valueType=["symmetric", "random", "artificial"])
     def testAmpOffset(self, valueType):
         for applyWeights in [False, True]:

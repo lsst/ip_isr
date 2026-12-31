@@ -18,6 +18,7 @@ import lsst.pipe.base.connectionTypes as cT
 from lsst.pipe.base import AlgorithmError, UnprocessableDataError
 from lsst.meas.algorithms.detection import SourceDetectionTask
 import lsst.afw.detection as afwDetection
+from lsst.utils.timer import timeMethod
 
 from .ampOffset import AmpOffsetTask
 from .binImageDataTask import BinImageDataTask
@@ -2046,6 +2047,7 @@ class IsrTaskLSST(pipeBase.PipelineTask):
 
         return bin1, bin2
 
+    @timeMethod
     def run(
         self,
         ccdExposure,

@@ -18,6 +18,7 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import os
 import unittest
 import tempfile
 import copy
@@ -327,6 +328,24 @@ class PtcDatasetCases(lsst.utils.tests.TestCase):
                         fromFits = PhotonTransferCurveDataset.readFits(usedFilename)
                     self.assertEqual(fromFits, localDataset)
                     self._checkTypes(fromFits)
+
+    def test_ptcRolloffIO(self):
+        """Test that the four values of the rolloff are not exchanged."""
+        dataset = PhotonTransferCurveDataset(self.ampNames, "PARTIAL", covMatrixSide=2)
+        names = ("ptcRolloff", "ptcRolloffError", "ptcRolloffTau", "ptcRolloffTauError")
+        for i, name in enumerate(names):
+            for j, ampName in enumerate(self.ampNames):
+                getattr(dataset, name)[ampName] = 1000.0*(i + 1) + j
+
+        for suffix in (".yaml", ".ecsv", ".fits"):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "ptc" + suffix)
+                if suffix == ".fits":
+                    result = PhotonTransferCurveDataset.readFits(dataset.writeFits(path))
+                else:
+                    result = PhotonTransferCurveDataset.readText(dataset.writeText(path))
+                for name in names:
+                    self.assertEqual(getattr(result, name), getattr(dataset, name), msg=name)
 
     def test_getExpIdsUsed(self):
         localDataset = copy.copy(self.dataset)

@@ -323,7 +323,7 @@ class ElectrostaticBrighterFatterDistortionMatrix(IsrCalib):
             dtype=np.float64,
         ).reshape(inputRange, inputRange)
         calib.aMatrixModel = np.array(
-            dictionary['aMatrixSigma'],
+            dictionary['aMatrixModel'],
             dtype=np.float64,
         ).reshape(fitRange, fitRange)
         calib.aMatrixSum = float(dictionary['aMatrixSum'])
@@ -363,36 +363,13 @@ class ElectrostaticBrighterFatterDistortionMatrix(IsrCalib):
             dtype=np.float64,
         ).reshape(fitRange, fitRange)
 
-        filters = dictionary['availableFilters']
-        calib.availableFilters = dictionary['availableFilters']
-        calib.aMatrixModelByFilter = {
-            k: np.array(v, dtype=np.float64).reshape(fitRange, fitRange)
-            for k, v in zip(filters, dictionary['aMatrixModelByFilter'])
-        }
-        calib.athByFilter = {
-            k: np.array(v, dtype=np.float64).reshape(fitRange, fitRange)
-            for k, v in zip(filters, dictionary['athByFilter'])
-        }
-        calib.athMinusBetaByFilter = {
-            k: np.array(v, dtype=np.float64).reshape(fitRange, fitRange)
-            for k, v in zip(filters, dictionary['athMinusBetaByFilter'])
-        }
-        calib.aNByFilter = {
-            k: np.array(v, dtype=np.float64).reshape(fitRange, fitRange)
-            for k, v in zip(filters, dictionary['aNByFilter'])
-        }
-        calib.aSByFilter = {
-            k: np.array(v, dtype=np.float64).reshape(fitRange, fitRange)
-            for k, v in zip(filters, dictionary['aSByFilter'])
-        }
-        calib.aEByFilter = {
-            k: np.array(v, dtype=np.float64).reshape(fitRange, fitRange)
-            for k, v in zip(filters, dictionary['aEByFilter'])
-        }
-        calib.aWByFilter = {
-            k: np.array(v, dtype=np.float64).reshape(fitRange, fitRange)
-            for k, v in zip(filters, dictionary['aWByFilter'])
-        }
+        calib.availableFilters = [str(name) for name in dictionary['availableFilters']]
+        for name in ('aMatrixModel', 'ath', 'athMinusBeta', 'aN', 'aS', 'aE', 'aW'):
+            arrays = dictionary[f'{name}ByFilter']
+            setattr(calib, f'{name}ByFilter', {
+                k: np.array(arrays[k], dtype=np.float64).reshape(fitRange, fitRange)
+                for k in calib.availableFilters
+            })
 
         calib.updateMetadata()
         return calib
@@ -513,8 +490,8 @@ class ElectrostaticBrighterFatterDistortionMatrix(IsrCalib):
         inDict['aE'] = record['A_E']
         inDict['aW'] = record['A_W']
 
-        if not calibVersion == 1.0:
-            cls().log.warning("Unkown version found for "
+        if calibVersion not in (1.0, 1.1):
+            cls().log.warning("Unknown version found for "
                               f"ElectrostaticBrighterFatterDistortionMatrix: {calibVersion}. ")
 
         # Check for newer versions
@@ -528,14 +505,18 @@ class ElectrostaticBrighterFatterDistortionMatrix(IsrCalib):
             inDict['aEByFilter'] = dict()
             inDict['aWByFilter'] = dict()
         else:
-            inDict['availableFilters'] = record['AVAILABLE_FILTERS']
-            inDict['aMatrixModelByFilter'] = record['A_MATRIX_MODEL_BY_FILTER']
-            inDict['athByFilter'] = record['ATH_BY_FILTER']
-            inDict['athMinusBetaByFilter'] = record['ATH_MINUS_BETA_BY_FILTER']
-            inDict['aNByFilter'] = record['A_N_BY_FILTER']
-            inDict['aSByFilter'] = record['A_S_BY_FILTER']
-            inDict['aEByFilter'] = record['A_E_BY_FILTER']
-            inDict['aWByFilter'] = record['A_W_BY_FILTER']
+            filters = [str(name) for name in record['AVAILABLE_FILTERS']]
+            inDict['availableFilters'] = filters
+            for name, column in (
+                ('aMatrixModel', 'A_MATRIX_MODEL'),
+                ('ath', 'ATH'),
+                ('athMinusBeta', 'ATH_MINUS_BETA'),
+                ('aN', 'A_N'),
+                ('aS', 'A_S'),
+                ('aE', 'A_E'),
+                ('aW', 'A_W'),
+            ):
+                inDict[f'{name}ByFilter'] = dict(zip(filters, record[f'{column}_BY_FILTER']))
 
         return cls.fromDict(inDict)
 

@@ -250,6 +250,21 @@ class IsrTaskLSSTTestCase(lsst.utils.tests.TestCase):
 
         self._check_bad_column_crosstalk_correction(result.exposure)
 
+    def test_isrTimes(self):
+        """Test that the times of ``run`` are in the task metadata."""
+        input_exp = isrMockLSST.IsrMockLSST(config=self.get_mock_config_no_signal()).run()
+
+        isr_config = self.get_isr_config_minimal_corrections()
+        isr_config.doBootstrap = True
+        isr_config.doApplyGains = False
+        isr_config.doCrosstalk = False
+
+        isr_task = IsrTaskLSST(config=isr_config)
+        isr_task.run(input_exp)
+        for key in ("runStartUtc", "runEndUtc", "runStartCpuTime", "runEndCpuTime"):
+            self.assertIn(key, isr_task.metadata)
+        self.assertGreaterEqual(isr_task.metadata["runEndCpuTime"], isr_task.metadata["runStartCpuTime"])
+
     def test_isrBootstrapDark(self):
         """Test processing of a ``bootstrap`` dark frame.
 

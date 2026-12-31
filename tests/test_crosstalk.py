@@ -19,6 +19,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import os
 import unittest
 import itertools
 import tempfile
@@ -352,6 +353,33 @@ class CrosstalkTestCase(lsst.utils.tests.TestCase):
         calib.writeFits(outPath)
         newCrosstalk = CrosstalkCalib().readFits(outPath)
         self.assertEqual(calib, newCrosstalk)
+
+    def test_crosstalkFitGainsIO(self):
+        """Test that the gains of the crosstalk fit are kept by all formats."""
+        self.setUp_general()
+        coeff = np.array(self.crosstalk).transpose()
+        calib = CrosstalkCalib().fromDetector(self.exposure.getDetector(), coeffVector=coeff)
+        calib.fitGains = np.array([1.5, 1.6, 1.7, 1.8])
+
+        for extension in (".yaml", ".ecsv", ".fits"):
+            with self.subTest(extension=extension), tempfile.TemporaryDirectory() as directory:
+                path = os.path.join(directory, "crosstalk" + extension)
+                if extension == ".fits":
+                    newCrosstalk = CrosstalkCalib.readFits(calib.writeFits(path))
+                else:
+                    newCrosstalk = CrosstalkCalib.readText(calib.writeText(path))
+                np.testing.assert_array_equal(newCrosstalk.fitGains, calib.fitGains)
+
+    def test_crosstalkFitGainsOfLengthOne(self):
+        """Test that a single value in place of the gains is read as unknown
+        gains.
+        """
+        self.setUp_general()
+        coeff = np.array(self.crosstalk).transpose()
+        calib = CrosstalkCalib().fromDetector(self.exposure.getDetector(), coeffVector=coeff)
+        dictionary = calib.toDict()
+        dictionary["fitGains"] = [0.0]
+        np.testing.assert_array_equal(CrosstalkCalib.fromDict(dictionary).fitGains, np.zeros(self.numAmps))
 
 
 class MemoryTester(lsst.utils.tests.MemoryTestCase):
