@@ -325,12 +325,13 @@ class CrosstalkCalib(IsrCalib):
             if 'fitGains' in dictionary:
                 # Compatibility for matrices that were stored with fitGains
                 # of length 1.
-                fitGains = np.array(dictionary['fitGains'])
+                # The column of a table has one row, which holds all gains.
+                fitGains = np.ravel(dictionary['fitGains'])
                 if len(fitGains) == 1:
                     # Expand to the correct number of amps, all zero (unknown).
                     calib.fitGains = np.zeros(calib.nAmp)
                 else:
-                    calib.fitGains = np.array(dictionary['fitGains']).reshape(calib.nAmp)
+                    calib.fitGains = fitGains.reshape(calib.nAmp)
             else:
                 calib.fitGains = np.zeros(calib.nAmp)
 
