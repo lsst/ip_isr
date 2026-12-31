@@ -123,6 +123,12 @@ class DefectsTestCase(lsst.utils.tests.TestCase):
         self.assertEqual(defects2, defects)
         self.assertMetadata(defects2, defects)
 
+        with lsst.utils.tests.getTempFilePath(".yaml") as tmpFile:
+            defects.writeText(tmpFile)
+            defects2 = Defects.readText(tmpFile)
+        self.assertEqual(defects2, defects)
+        self.assertMetadata(defects2, defects)
+
         # Check bad values
         with self.assertRaises(ValueError):
             defects.append(lsst.geom.Box2D(lsst.geom.Point2D(0., 0.),
