@@ -1154,8 +1154,6 @@ class LinearizeDoubleSpline(LinearizeBase):
                 if np.any(~np.isfinite(centers1)) or np.any(~np.isfinite(values1)):
                     # This cannot be used; turns everything into nans.
                     self._bad_amp = True
-                    # Put in a sentinel (not-None) value for the LUT.
-                    self._lut = False
             else:
                 centers1 = None
                 values1 = None
@@ -1167,13 +1165,14 @@ class LinearizeDoubleSpline(LinearizeBase):
                 if np.any(~np.isfinite(centers2)) or np.any(~np.isfinite(values2)):
                     # This cannot be used; turns everything into nans.
                     self._bad_amp = True
-                    # Put in a sentinel (not-None) value for the LUT.
-                    self._lut = False
             else:
                 centers2 = None
                 values2 = None
 
-            if centers1 is not None and centers2 is not None:
+            if self._bad_amp:
+                # Put in a sentinel (not-None) value for the LUT.
+                self._lut = False
+            elif centers1 is not None and centers2 is not None:
                 self._lut = SplineLUT(centers1, values1, centers2=centers2, values2=values2)
             elif centers1 is not None:
                 self._lut = SplineLUT(centers1, values1)
